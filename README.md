@@ -10,6 +10,7 @@
 - `weekly/YYYY-Www.md` — 주간 추천 원문
 - `categories/<카테고리>.md` — 카테고리별 누적 추천 목록 (나중에 찾아보기용)
 - `reviews/<제목>.md` — 서평
+- `index.html` — 대시보드 (GitHub Pages)
 - `inbox.md` — 생각날 때 적는 메모 ("○○ 다 읽음 4점", "△△ 관심 없음" 등). 다음 예약 작업이 `books.csv`에 반영하고 비운다
 - `sources.md` — 추천 탐색 출처
 

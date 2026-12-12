@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 책장</title>
+<style>
+:root{
+  --bg:#f6f4ef;--card:#fffdf8;--ink:#23211c;--sub:#6d675c;--line:#e4dfd3;
+  --accent:#2f5d50;--accent-soft:#e3ece7;--star:#c58a1b;
+  --s-own:#6d675c;--s-rec:#2a5d8f;--s-reading:#b5651d;--s-read:#2f5d50;--s-skip:#9a9488;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#171614;--card:#211f1c;--ink:#ece8df;--sub:#a39d90;--line:#35322c;
+  --accent:#7fb8a4;--accent-soft:#25332e;--star:#e0a83a;
+  --s-own:#a39d90;--s-rec:#7fa9d6;--s-reading:#e09a5a;--s-read:#7fb8a4;--s-skip:#6f6a60;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 80px}
+header h1{font-size:22px;margin:0 0 2px;letter-spacing:-.3px}
+header p{margin:0;color:var(--sub);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;cursor:pointer}
+.stat b{display:block;font-size:22px;line-height:1.2}
+.stat span{font-size:12px;color:var(--sub)}
+.stat.on{border-color:var(--accent);background:var(--accent-soft)}
+.bars{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.bar{display:grid;grid-template-columns:96px 1fr 30px;align-items:center;gap:8px;font-size:13px;margin:4px 0;cursor:pointer}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--accent);opacity:.75}
+.bar em{font-style:normal;color:var(--sub);text-align:right}
+.bar.on span{font-weight:700;color:var(--accent)}
+.tabs{display:flex;gap:6px;margin:6px 0 10px;overflow-x:auto}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=search]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}
+.meta{color:var(--sub);font-size:12px;margin:10px 2px}
+.list{display:flex;flex-direction:column;gap:8px}
+.book{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;cursor:pointer}
+.book .t{font-weight:600}
+.book .a{color:var(--sub);font-size:13px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:5px}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.cat{font-size:11px;color:var(--sub)}
+.stars{color:var(--star);font-size:13px;letter-spacing:1px}
+.note{font-size:13px;color:var(--sub);margin-top:4px}
+.weekly a{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;color:var(--ink);text-decoration:none}
+.empty{color:var(--sub);text-align:center;padding:30px 0}
+dialog{border:none;border-radius:16px;padding:0;max-width:640px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:20px}
+.dlg h2{margin:0 0 2px;font-size:19px}
+.dlg .close{float:right;border:none;background:none;font-size:22px;color:var(--sub);cursor:pointer}
+.kv{display:grid;grid-template-columns:70px 1fr;gap:4px 10px;font-size:14px;margin:14px 0}
+.kv dt{color:var(--sub)}.kv dd{margin:0}
+.review{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:14px}
+.review h3,.review h4{margin:12px 0 4px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-block;text-decoration:none;padding:9px 14px;border-radius:10px;font-size:14px;border:1px solid var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--bg)}
+.help{font-size:12px;color:var(--sub);margin-top:10px}
+footer{margin-top:28px;font-size:12px;color:var(--sub)}
+footer a{color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>내 책장</h1>
+    <p id="sub">불러오는 중…</p>
+  </header>
+
+  <div class="stats" id="stats"></div>
+  <div class="bars" id="bars"></div>
+
+  <div class="tabs" id="views">
+    <button class="tab on" data-v="books">책 목록</button>
+    <button class="tab" data-v="weekly">주간 추천</button>
+  </div>
+
+  <section id="v-books">
+    <input type="search" id="q" placeholder="제목·저자·메모 검색">
+    <div class="meta" id="count"></div>
+    <div class="list" id="list"></div>
+  </section>
+  <section id="v-weekly" hidden>
+    <div class="weekly" id="weekly"></div>
+  </section>
+
+  <footer>
+    읽음·별점·관심없음은 채팅으로 말하거나 <a id="inboxLink" target="_blank" rel="noopener">inbox.md</a>에 한 줄 적으면, 토요일 예약 작업이 반영합니다.
+  </footer>
+</div>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<script>
+const REPO = "engla09/my_book_recommendation";
+const GH = "https://github.com/" + REPO;
+const STATUS = ["읽는중","읽음","추천됨","보유","관심없음"];
+const SCOLOR = {"보유":"--s-own","추천됨":"--s-rec","읽는중":"--s-reading","읽음":"--s-read","관심없음":"--s-skip"};
+const CATS = ["투자·경제","AI·기술·산업","일·조직·사고법","인문·역사·사회","소설·SF","세금·부동산","어학"];
+let books = [], fStatus = null, fCat = null;
+
+function parseCSV(text){
+  text = text.replace(/^﻿/,"");
+  const rows=[]; let row=[], f="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c=='"'){ if(text[i+1]=='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c=='"') q=true;
+    else if(c==','){ row.push(f); f=""; }
+    else if(c=='\n'){ row.push(f); rows.push(row); row=[]; f=""; }
+    else if(c!='\r') f+=c;
+  }
+  if(f!==""||row.length){ row.push(f); rows.push(row); }
+  const head = rows.shift();
+  return rows.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h.trim(),(r[i]||"").trim()])));
+}
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stars = r => { const n=parseInt(r); return n>0 ? "★".repeat(n)+"☆".repeat(5-n) : ""; };
+const slug = t => t.replace(/\(.*?\)/g,"").replace(/[\\/:*?"<>|#%&{}$!'`=@+,;]/g,"").replace(/\s+/g," ").trim();
+const badge = s => `<span class="badge" style="color:var(${SCOLOR[s]||"--sub"})">${esc(s)}</span>`;
+
+function md(src){ // 서평용 간단 마크다운
+  const out=[]; let inList=false;
+  for(const raw of src.split("\n")){
+    let l=esc(raw).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\[(.+?)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+    if(/^\s*[-*] /.test(raw)){ if(!inList){out.push("<ul>");inList=true;} out.push("<li>"+l.replace(/^\s*[-*] /,"")+"</li>"); continue; }
+    if(inList){out.push("</ul>");inList=false;}
+    if(/^### /.test(raw)) out.push("<h4>"+l.slice(4)+"</h4>");
+    else if(/^##? /.test(raw)) out.push("<h3>"+l.replace(/^##? /,"")+"</h3>");
+    else if(raw.trim()) out.push("<p>"+l+"</p>");
+  }
+  if(inList) out.push("</ul>");
+  return out.join("");
+}
+
+function renderStats(){
+  const c = s => books.filter(b=>b.status===s).length;
+  const items = [["보유",c("보유")],["추천됨",c("추천됨")],["읽는중",c("읽는중")],["읽음",c("읽음")]];
+  document.getElementById("stats").innerHTML = items.map(([s,n])=>
+    `<div class="stat${fStatus===s?" on":""}" data-s="${s}"><b>${n}</b><span>${s}</span></div>`).join("");
+  document.querySelectorAll(".stat").forEach(el=>el.onclick=()=>{ fStatus = fStatus===el.dataset.s?null:el.dataset.s; draw(); });
+
+  const counts = {}; books.forEach(b=>counts[b.category]=(counts[b.category]||0)+1);
+  const cats = [...CATS.filter(k=>counts[k]), ...Object.keys(counts).filter(k=>!CATS.includes(k))];
+  const max = Math.max(1,...Object.values(counts));
+  document.getElementById("bars").innerHTML = cats.map(k=>
+    `<div class="bar${fCat===k?" on":""}" data-c="${esc(k)}"><span>${esc(k||"미분류")}</span><i style="width:${counts[k]/max*100}%"></i><em>${counts[k]}</em></div>`).join("");
+  document.querySelectorAll(".bar").forEach(el=>el.onclick=()=>{ fCat = fCat===el.dataset.c?null:el.dataset.c; draw(); });
+}
+
+function renderList(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const order = s => { const i=STATUS.indexOf(s); return i<0?9:i; };
+  const shown = books.filter(b=>
+      (!fStatus||b.status===fStatus) && (!fCat||b.category===fCat) &&
+      (!q || [b.title,b.author,b.note,b.source].join(" ").toLowerCase().includes(q)))
+    .sort((a,b)=> order(a.status)-order(b.status) || (b.added||"").localeCompare(a.added||"") || a.title.localeCompare(b.title,"ko"));
+  const tags = [fStatus,fCat].filter(Boolean).join(" · ");
+  document.getElementById("count").textContent = `${shown.length}권` + (tags?` — ${tags} (다시 누르면 해제)`:"");
+  document.getElementById("list").innerHTML = shown.length ? shown.map(b=>`
+    <div class="book" data-i="${books.indexOf(b)}">
+      <div class="t">${esc(b.title)}</div>
+      <div class="a">${esc(b.author)}</div>
+      <div class="row">${badge(b.status)}<span class="cat">${esc(b.category)}</span><span class="stars">${stars(b.rating)}</span></div>
+      ${b.note?`<div class="note">${esc(b.note)}</div>`:""}
+    </div>`).join("") : `<div class="empty">해당하는 책이 없어요</div>`;
+  document.querySelectorAll(".book").forEach(el=>el.onclick=()=>openBook(books[+el.dataset.i]));
+}
+
+function draw(){ renderStats(); renderList(); }
+
+async function openBook(b){
+  const file = slug(b.title) + ".md";
+  const tmpl = `# ${slug(b.title)}\n\n- 저자: ${b.author}\n- 다 읽은 날: \n- 별점: /5\n\n## 한 줄\n\n## 기억에 남는 것\n\n## 내 일·생각과 이어지는 것\n`;
+  const newUrl = `${GH}/new/main/reviews?filename=${encodeURIComponent(file)}&value=${encodeURIComponent(tmpl)}`;
+  const editUrl = `${GH}/edit/main/reviews/${encodeURIComponent(file)}`;
+  const body = document.getElementById("dlgBody");
+  const kv = [["상태",badge(b.status)],["분야",esc(b.category)],["별점",`<span class="stars">${stars(b.rating)||"-"}</span>`],
+              ["다 읽음",esc(b.finished||"-")],["출처",esc(b.source||"-")],["등록",esc(b.added||"-")],["메모",esc(b.note||"-")]];
+  body.innerHTML = `<button class="close" aria-label="닫기">×</button>
+    <h2>${esc(b.title)}</h2><div class="a" style="color:var(--sub)">${esc(b.author)}</div>
+    <dl class="kv">${kv.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+    <div class="review" id="rv">서평 확인 중…</div>
+    <div class="btns" id="rvBtns"></div>
+    <div class="help">서평은 GitHub에서 저장됩니다(로그인 필요). 채팅에서 말로 남겨도 제가 정리해 둘게요.</div>`;
+  body.querySelector(".close").onclick=()=>dlg.close();
+  dlg.showModal();
+  let text=null;
+  try{ const r=await fetch("reviews/"+encodeURIComponent(file),{cache:"no-store"}); if(r.ok) text=await r.text(); }catch(e){}
+  document.getElementById("rv").innerHTML = text ? md(text) : `<span style="color:var(--sub)">아직 서평이 없어요.</span>`;
+  document.getElementById("rvBtns").innerHTML = text
+    ? `<a class="btn" href="${editUrl}" target="_blank" rel="noopener">서평 고치기</a>`
+    : `<a class="btn primary" href="${newUrl}" target="_blank" rel="noopener">서평 쓰기</a>`;
+}
+const dlg = document.getElementById("dlg");
+dlg.addEventListener("click",e=>{ if(e.target===dlg) dlg.close(); });
+
+async function loadWeekly(){
+  const box = document.getElementById("weekly");
+  try{
+    const r = await fetch("weekly/index.json",{cache:"no-store"});
+    const list = r.ok ? await r.json() : [];
+    box.innerHTML = list.length ? list.map(w=>
+      `<a href="${GH}/blob/main/weekly/${encodeURIComponent(w.week)}.md" target="_blank" rel="noopener"><b>${esc(w.week)}</b> <span class="cat">${esc(w.date||"")}</span><div class="note">${esc(w.headline||"")}</div></a>`).join("")
+      : `<div class="empty">첫 주간 추천은 토요일 아침에 들어와요</div>`;
+  }catch(e){ box.innerHTML = `<div class="empty">주간 목록을 불러오지 못했어요</div>`; }
+}
+
+document.querySelectorAll("#views .tab").forEach(el=>el.onclick=()=>{
+  document.querySelectorAll("#views .tab").forEach(t=>t.classList.toggle("on",t===el));
+  document.getElementById("v-books").hidden = el.dataset.v!=="books";
+  document.getElementById("v-weekly").hidden = el.dataset.v!=="weekly";
+});
+document.getElementById("q").addEventListener("input",renderList);
+document.getElementById("inboxLink").href = `${GH}/edit/main/inbox.md`;
+
+(async()=>{
+  try{
+    const r = await fetch("books.csv",{cache:"no-store"});
+    books = parseCSV(await r.text());
+    const last = books.map(b=>b.added).filter(Boolean).sort().pop()||"";
+    document.getElementById("sub").textContent = `전체 ${books.length}권 · 마지막 갱신 ${last}`;
+    draw();
+  }catch(e){ document.getElementById("sub").textContent = "books.csv 를 불러오지 못했어요"; }
+  loadWeekly();
+})();
+</script>
+</body>
+</html>
