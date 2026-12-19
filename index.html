@@ -59,6 +59,19 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .btn{display:inline-block;text-decoration:none;padding:9px 14px;border-radius:10px;font-size:14px;border:1px solid var(--accent);color:var(--accent)}
 .btn.primary{background:var(--accent);color:var(--bg)}
 .help{font-size:12px;color:var(--sub);margin-top:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:14px}
+.card .hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+.cols{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:16px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;min-width:0}
+.col i{display:block;width:70%;max-width:36px;border-radius:4px 4px 0 0;background:var(--accent);opacity:.75;min-height:2px}
+.col b{font-size:12px;margin-bottom:2px}
+.col span{color:var(--sub);margin-top:4px;white-space:nowrap}
+.col.zero i{opacity:.2}
+.ratio{display:grid;grid-template-columns:96px 1fr 88px;align-items:center;gap:8px;font-size:13px;margin:5px 0}
+.ratio .track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.ratio .track i{display:block;height:100%;background:var(--s-read)}
+.ratio em{font-style:normal;color:var(--sub);text-align:right;white-space:nowrap}
 footer{margin-top:28px;font-size:12px;color:var(--sub)}
 footer a{color:var(--sub)}
 </style>
@@ -76,6 +89,7 @@ footer a{color:var(--sub)}
   <div class="tabs" id="views">
     <button class="tab on" data-v="books">책 목록</button>
     <button class="tab" data-v="weekly">주간 추천</button>
+    <button class="tab" data-v="report">독서 통계</button>
   </div>
 
   <section id="v-books">
@@ -85,6 +99,11 @@ footer a{color:var(--sub)}
   </section>
   <section id="v-weekly" hidden>
     <div class="weekly" id="weekly"></div>
+  </section>
+  <section id="v-report" hidden>
+    <div class="card"><h3>연도별 읽은 권수</h3><div id="rYear"></div></div>
+    <div class="card"><h3>별점 분포</h3><div id="rStar"></div></div>
+    <div class="card"><h3>분야별 읽음 비율</h3><div id="rCat"></div><p class="hint">읽음 ÷ (관심없음을 뺀) 그 분야 전체 권수</p></div>
   </section>
 
   <footer>
@@ -172,6 +191,41 @@ function renderList(){
 
 function draw(){ renderStats(); renderList(); }
 
+function columns(pairs){ // [[라벨, 값]] → 세로 막대
+  const max = Math.max(1,...pairs.map(p=>p[1]));
+  return `<div class="cols">${pairs.map(([k,n])=>
+    `<div class="col${n?"":" zero"}"><b>${n}</b><i style="height:${n/max*80}%"></i><span>${esc(k)}</span></div>`).join("")}</div>`;
+}
+function renderReport(){
+  const read = books.filter(b=>b.status==="읽음");
+  const none = msg => `<div class="empty" style="padding:14px 0">${msg}</div>`;
+
+  // 연도별: finished 앞 4자리. 날짜가 없으면 '미상'
+  const byYear = {}; read.forEach(b=>{ const y=(b.finished.match(/\d{4}/)||["미상"])[0]; byYear[y]=(byYear[y]||0)+1; });
+  const years = Object.keys(byYear).filter(y=>y!=="미상").map(Number);
+  let yp = [];
+  if(years.length){ const lo=Math.min(...years), hi=Math.max(...years);
+    for(let y=lo;y<=hi;y++) yp.push([String(y),byYear[y]||0]); }
+  if(byYear["미상"]) yp.push(["미상",byYear["미상"]]);
+  document.getElementById("rYear").innerHTML = yp.length ? columns(yp) : none("아직 읽음으로 표시된 책이 없어요");
+
+  // 별점 분포: 별점이 매겨진 모든 책
+  const rated = books.filter(b=>parseInt(b.rating)>0);
+  const sp = [1,2,3,4,5].map(n=>["★".repeat(n), rated.filter(b=>parseInt(b.rating)===n).length]);
+  const avg = rated.length ? (rated.reduce((a,b)=>a+Math.min(5,parseInt(b.rating)),0)/rated.length).toFixed(1) : null;
+  document.getElementById("rStar").innerHTML = rated.length
+    ? columns(sp)+`<p class="hint">${rated.length}권 · 평균 ${avg}점</p>` : none("아직 별점을 준 책이 없어요");
+
+  // 분야별 읽음 비율
+  const pool = books.filter(b=>b.status!=="관심없음");
+  const cats = [...CATS, ...new Set(pool.map(b=>b.category).filter(k=>!CATS.includes(k)))];
+  document.getElementById("rCat").innerHTML = cats.map(k=>{
+    const all = pool.filter(b=>b.category===k).length; if(!all) return "";
+    const r = pool.filter(b=>b.category===k && b.status==="읽음").length;
+    return `<div class="ratio"><span>${esc(k||"미분류")}</span><div class="track"><i style="width:${r/all*100}%"></i></div><em>${r}/${all} · ${Math.round(r/all*100)}%</em></div>`;
+  }).join("");
+}
+
 async function openBook(b){
   const file = slug(b.title) + ".md";
   const tmpl = `# ${slug(b.title)}\n\n- 저자: ${b.author}\n- 다 읽은 날: \n- 별점: /5\n\n## 한 줄\n\n## 기억에 남는 것\n\n## 내 일·생각과 이어지는 것\n`;
@@ -213,6 +267,7 @@ document.querySelectorAll("#views .tab").forEach(el=>el.onclick=()=>{
   document.querySelectorAll("#views .tab").forEach(t=>t.classList.toggle("on",t===el));
   document.getElementById("v-books").hidden = el.dataset.v!=="books";
   document.getElementById("v-weekly").hidden = el.dataset.v!=="weekly";
+  document.getElementById("v-report").hidden = el.dataset.v!=="report";
 });
 document.getElementById("q").addEventListener("input",renderList);
 document.getElementById("inboxLink").href = `${GH}/edit/main/inbox.md`;
@@ -223,7 +278,7 @@ document.getElementById("inboxLink").href = `${GH}/edit/main/inbox.md`;
     books = parseCSV(await r.text());
     const last = books.map(b=>b.added).filter(Boolean).sort().pop()||"";
     document.getElementById("sub").textContent = `전체 ${books.length}권 · 마지막 갱신 ${last}`;
-    draw();
+    draw(); renderReport();
   }catch(e){ document.getElementById("sub").textContent = "books.csv 를 불러오지 못했어요"; }
   loadWeekly();
 })();
