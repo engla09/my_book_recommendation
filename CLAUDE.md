@@ -7,7 +7,7 @@
   - status: 보유 / 추천됨 / 읽는중 / 읽음 / 관심없음
   - category: 투자·경제, AI·기술·산업, 일·조직·사고법, 인문·역사·사회, 소설·SF, 세금·부동산, 어학
 - `profile.md` — 취향 프로필·추천 방향. 주간 예약 작업이 "관찰" 절만 갱신
-- `weekly/YYYY-Www.md` + `weekly/index.json`([{week,date,headline}] 최신이 앞) — 주간 추천
+- `weekly/YYYY-Www.md` + `weekly/index.json`([{week,date,headline}] 최신이 앞) — 주간 추천. 2026-W52부터 주 5권, 책마다 도서 요약(핵심 한 문장·핵심 내용 3~5개·저자의 결론·한계)+추천 이유. books.csv note 에는 핵심 한 문장
 - `categories/<카테고리>.md` — 카테고리별 누적 추천
 - `reviews/<제목>.md` — 서평. 파일명은 index.html 의 slug() 규칙(괄호 내용·특수문자 제거)
 - `inbox.md` — 사용자 메모, 예약 작업이 books.csv 에 반영 후 비움
