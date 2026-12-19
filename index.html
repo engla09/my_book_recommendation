@@ -258,7 +258,7 @@ async function loadWeekly(){
     const r = await fetch("weekly/index.json",{cache:"no-store"});
     const list = r.ok ? await r.json() : [];
     box.innerHTML = list.length ? list.map(w=>
-      `<a href="${GH}/blob/main/weekly/${encodeURIComponent(w.week)}.md" target="_blank" rel="noopener"><b>${esc(w.week)}</b> <span class="cat">${esc(w.date||"")}</span><div class="note">${esc(w.headline||"")}</div></a>`).join("")
+      `<a href="weekly/${encodeURIComponent(w.week)}.html"><b>${esc(w.week)}</b> <span class="cat">${esc(w.date||"")}</span><div class="note">${esc(w.headline||"")}</div></a>`).join("")
       : `<div class="empty">첫 주간 추천은 토요일 아침에 들어와요</div>`;
   }catch(e){ box.innerHTML = `<div class="empty">주간 목록을 불러오지 못했어요</div>`; }
 }

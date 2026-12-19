@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주간 추천도서</title>
+<style>
+/* 한 주에 5권. 책을 다 읽지 못해도 핵심은 가져가게: 핵심 한 문장이 가장 크게, 그 다음 핵심 내용, 결론, 추천 이유.
+   색은 대시보드(index.html)와 같은 계열, 분야마다 한 색. 외부 글꼴·라이브러리 없음. 한 단 680px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f4ef,#171614);--card:light-dark(#fffdf8,#211f1c);--ink:light-dark(#23211c,#ece8df);--sub:light-dark(#6d675c,#a39d90);
+  --line:light-dark(#e4dfd3,#35322c);--soft:light-dark(#efece4,#2a2824);--link:light-dark(#2f5d50,#7fb8a4);--mark:light-dark(#c58a1b,#e0a83a);
+  --c-inv:light-dark(#8a5a12,#e0b060);--c-ai:light-dark(#2a5d8f,#7fa9d6);--c-work:light-dark(#6b3fa0,#b496e0);
+  --c-hum:light-dark(#2f5d50,#7fb8a4);--c-fic:light-dark(#b0463a,#ec8a7c);--c-etc:light-dark(#6d675c,#a39d90)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.72 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-x:clip}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:18px 18px 96px}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;font-size:13px;min-height:20px}
+.nav a{color:var(--sub);text-decoration:none}.nav a:hover{color:var(--ink)}
+#prev{grid-column:1}#home{grid-column:2}#next{grid-column:3;text-align:right}
+.head{margin:22px 0 6px}
+.head .kick{font-size:14px;font-weight:700;color:var(--link)}
+.head h1{font-size:22px;line-height:1.45;margin:4px 0 0;letter-spacing:-.02em}
+.head .meta{color:var(--sub);font-size:13.5px;margin-top:8px}
+h2.sec{font-size:13.5px;font-weight:600;color:var(--sub);margin:36px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.lab{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--c)}
+.lab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pickb{display:inline-block;font-size:12px;font-weight:700;color:var(--mark);border:1px solid currentColor;border-radius:10px;padding:0 8px;line-height:1.6;margin-left:8px}
+/* 한눈에 */
+.toc{list-style:none;margin:0;padding:0}
+.toc li{border-bottom:1px solid var(--line)}
+.toc a{display:block;padding:11px 2px;color:var(--ink);text-decoration:none}
+.toc a:hover b{color:var(--link)}
+.toc b{display:block;font-size:16.5px;line-height:1.45;margin-top:2px}
+.toc span.gist{display:block;color:var(--sub);font-size:14.5px;line-height:1.55;margin-top:2px}
+/* 책 */
+.book{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:18px 18px 16px;margin:18px 0;scroll-margin-top:12px}
+.book h3{font-size:22px;line-height:1.35;margin:6px 0 2px;letter-spacing:-.01em}
+.book .by{color:var(--sub);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.chip{font-size:12px;color:var(--sub);background:var(--soft);border-radius:999px;padding:2px 9px}
+.one{font-size:18px;line-height:1.6;font-weight:600;margin:16px 0 4px;padding:12px 14px;border-radius:6px;background:var(--soft);box-shadow:inset 3px 0 0 var(--c)}
+.one small{display:block;font-size:12.5px;font-weight:600;color:var(--sub);margin-bottom:2px}
+.blk{margin-top:14px}
+.blk>b{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.blk ol{margin:0;padding-left:20px}
+.blk li{margin:6px 0;font-size:15.5px}
+.blk p{margin:0;font-size:15.5px}
+.why{margin-top:16px;padding:11px 14px;border-radius:6px;border:1.5px solid var(--mark);font-size:15.5px}
+.why b{display:block;font-size:13px;color:var(--mark);margin-bottom:2px}
+.src{font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px}
+.trend ul{margin:0;padding-left:20px}.trend li{margin:6px 0;font-size:15.5px}
+footer{margin-top:40px;font-size:13px;color:var(--sub)}
+@media (max-width:420px){.book{padding:16px 14px}.book h3{font-size:20px}.one{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="nav" aria-label="다른 주"><a id="prev" hidden></a><a id="home" href="../index.html">내 책장</a><a id="next" hidden></a></nav>
+<header class="head"><div class="kick" id="kick"></div><h1 id="title"></h1><div class="meta" id="meta"></div></header>
+<section><h2 class="sec">이번 주 5권 한눈에</h2><ul class="toc" id="toc"></ul></section>
+<section id="books"></section>
+<section class="trend" id="trend-sec"><h2 class="sec">이번 주 탐색에서 본 흐름</h2><ul id="trend"></ul></section>
+<footer id="foot"></footer>
+</div>
+
+<!--
+  ===== 예약 작업은 아래 JSON만 채운다. 위의 HTML/CSS와 아래 스크립트는 절대 수정하지 않는다. =====
+  week: "YYYY-Www" (ISO 주차), date: "YYYY-MM-DD" (Asia/Seoul), headline: 이번 주 한 줄 요약
+  books (정확히 5개, "이번 주 픽"을 맨 앞에):
+    title, author, publisher, year, category(투자·경제 / AI·기술·산업 / 일·조직·사고법 / 인문·역사·사회 / 소설·SF),
+    pick(true는 한 권만), original(원서면 true), tags(출처 태그 배열), level(가볍게/보통/깊게), pages(확인된 경우 숫자 또는 문자열), url(대표 링크),
+    one(핵심 한 문장), points(핵심 내용 3~5개, 각 1~2문장), conclusion(저자의 결론·제안), critique(비판·한계, 없으면 ""),
+    reason(추천 이유 2~3문장), sources([{name, url}] 요약 근거 2개 이상)
+  trends: 이번 주 탐색에서 본 흐름 2줄 (문자열 배열)
+  "sample" 키는 넣지 않는다.
+-->
+<script type="application/json" id="data">
+{
+  "week": "2026-W00",
+  "date": "2026-01-01",
+  "headline": "예시 한 줄 요약",
+  "sample": true,
+  "books": [
+    {"title":"예시 책","author":"저자","publisher":"출판사","year":"2026","category":"AI·기술·산업","pick":true,"original":false,
+     "tags":["예시 출처"],"level":"보통","pages":300,"url":"https://example.com",
+     "one":"이 책이 말하려는 단 하나의 주장.","points":["핵심 내용 1","핵심 내용 2","핵심 내용 3"],
+     "conclusion":"저자의 결론.","critique":"","reason":"추천 이유.","sources":[{"name":"출판사 소개","url":"https://example.com"}]}
+  ],
+  "trends": ["흐름 1","흐름 2"]
+}
+</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'#';
+const $=id=>document.getElementById(id);
+const CC={"투자·경제":"--c-inv","AI·기술·산업":"--c-ai","일·조직·사고법":"--c-work","인문·역사·사회":"--c-hum","소설·SF":"--c-fic"};
+const col=c=>`var(${CC[c]||"--c-etc"})`;
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return '링크'}};
+
+const books=(D.books||[]).slice().sort((a,b)=>(b.pick?1:0)-(a.pick?1:0));
+document.title=`주간 추천도서 ${D.week}`;
+$('kick').textContent=`주간 추천도서 · ${D.week}`;
+$('title').textContent=D.headline||'';
+$('meta').textContent=`${D.date||''} · ${books.length}권`+(D.sample?' · 예시 데이터':'');
+
+$('toc').innerHTML=books.map((b,i)=>`<li><a href="#b${i}"><span class="lab" style="--c:${col(b.category)}">${esc(b.category)}</span>${b.pick?'<span class="pickb">이번 주 픽</span>':''}<b>${esc(b.title)}</b><span class="gist">${esc(b.one)}</span></a></li>`).join('');
+
+$('books').innerHTML=books.map((b,i)=>{
+  const chips=[b.publisher&&b.year?`${b.publisher} · ${b.year}`:(b.publisher||b.year),b.level,b.pages?`${b.pages}${/^\d+$/.test(String(b.pages))?'쪽':''}`:'',b.original?'원서':'',...(b.tags||[])].filter(Boolean);
+  const pts=(b.points||[]).map(p=>`<li>${esc(p)}</li>`).join('');
+  const src=[...(b.sources||[]),b.url?{name:host(b.url),url:b.url}:null].filter(Boolean)
+    .filter((s,j,a)=>a.findIndex(t=>t.url===s.url)===j)
+    .map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.name||host(s.url))}</a>`).join('');
+  return `<article class="book" id="b${i}" style="--c:${col(b.category)}">
+    <span class="lab">${esc(b.category)}</span>${b.pick?'<span class="pickb">이번 주 픽</span>':''}
+    <h3>${esc(b.title)}</h3><div class="by">${esc(b.author)}</div>
+    <div class="chips">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
+    <div class="one"><small>핵심 한 문장</small>${esc(b.one)}</div>
+    ${pts?`<div class="blk"><b>핵심 내용</b><ol>${pts}</ol></div>`:''}
+    ${b.conclusion?`<div class="blk"><b>저자의 결론·제안</b><p>${esc(b.conclusion)}</p></div>`:''}
+    ${b.critique?`<div class="blk"><b>비판·한계</b><p>${esc(b.critique)}</p></div>`:''}
+    ${b.reason?`<div class="why"><b>왜 나에게</b>${esc(b.reason)}</div>`:''}
+    ${src?`<div class="src">${src}</div>`:''}
+  </article>`;}).join('');
+
+const tr=D.trends||[];
+if(tr.length) $('trend').innerHTML=tr.map(t=>`<li>${esc(t)}</li>`).join(''); else $('trend-sec').hidden=true;
+
+$('foot').innerHTML=`읽었거나 관심 없는 책은 <a href="https://github.com/engla09/my_book_recommendation/edit/main/inbox.md" target="_blank" rel="noopener">inbox.md</a>에 한 줄 적어 두면 다음 주에 반영됩니다.`;
+
+// 이전·다음 주: ../weekly/index.json (최신이 앞)
+fetch('index.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(list=>{
+  const i=list.findIndex(w=>w.week===D.week); if(i<0) return;
+  const set=(id,w,label)=>{ if(!w) return; const a=$(id); a.href=`${encodeURIComponent(w.week)}.html`; a.textContent=label; a.hidden=false; };
+  set('prev',list[i+1],`← ${list[i+1]?.week||''}`); set('next',list[i-1],`${list[i-1]?.week||''} →`);
+}).catch(()=>{});
+}
+</script>
+</body>
+</html>

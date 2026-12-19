@@ -7,11 +7,12 @@
   - status: 보유 / 추천됨 / 읽는중 / 읽음 / 관심없음
   - category: 투자·경제, AI·기술·산업, 일·조직·사고법, 인문·역사·사회, 소설·SF, 세금·부동산, 어학
 - `profile.md` — 취향 프로필·추천 방향. 주간 예약 작업이 "관찰" 절만 갱신
-- `weekly/YYYY-Www.md` + `weekly/index.json`([{week,date,headline}] 최신이 앞) — 주간 추천. 2026-W52부터 주 5권, 책마다 도서 요약(핵심 한 문장·핵심 내용 3~5개·저자의 결론·한계)+추천 이유. books.csv note 에는 핵심 한 문장
+- `weekly/YYYY-Www.html` + `weekly/index.json`([{week,date,headline}] 최신이 앞) — 주간 추천 웹 페이지. `templates/weekly.html` 을 복사해 `<script type="application/json" id="data">` 안의 JSON만 채운다(템플릿 주석에 필드 규칙). 주 5권, 책마다 도서 요약(핵심 한 문장·핵심 내용 3~5개·저자의 결론·한계)+추천 이유. books.csv note 에는 핵심 한 문장. 페이지 주소: https://engla09.github.io/my_book_recommendation/weekly/YYYY-Www.html
+- `templates/weekly.html` — 주간 페이지 템플릿. 디자인을 바꿀 때만 고치고, 기존 주간 페이지는 JSON 블록을 그대로 옮겨 다시 만든다
 - `categories/<카테고리>.md` — 카테고리별 누적 추천
 - `reviews/<제목>.md` — 서평. 파일명은 index.html 의 slug() 규칙(괄호 내용·특수문자 제거)
 - `inbox.md` — 사용자 메모, 예약 작업이 books.csv 에 반영 후 비움
-- `index.html` — 대시보드. 외부 라이브러리·빌드 없이 한 파일(HTML·CSS·JS). books.csv·weekly/index.json·reviews/*.md 를 같은 출처에서 fetch
+- `index.html` — 대시보드. 외부 라이브러리·빌드 없이 한 파일(HTML·CSS·JS). books.csv·weekly/index.json·reviews/*.md 를 같은 출처에서 fetch. "주간 추천" 탭은 weekly/<주차>.html 로 연결
 - `.nojekyll` — Pages가 .md 를 변환하지 않도록 (지우지 말 것)
 
 ## 원칙
