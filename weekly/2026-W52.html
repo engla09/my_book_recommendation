@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주간 추천도서</title>
+<style>
+/* 한 주에 5권. 책을 다 읽지 못해도 핵심은 가져가게: 핵심 한 문장이 가장 크게, 그 다음 핵심 내용, 결론, 추천 이유.
+   색은 대시보드(index.html)와 같은 계열, 분야마다 한 색. 외부 글꼴·라이브러리 없음. 한 단 680px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f4ef,#171614);--card:light-dark(#fffdf8,#211f1c);--ink:light-dark(#23211c,#ece8df);--sub:light-dark(#6d675c,#a39d90);
+  --line:light-dark(#e4dfd3,#35322c);--soft:light-dark(#efece4,#2a2824);--link:light-dark(#2f5d50,#7fb8a4);--mark:light-dark(#c58a1b,#e0a83a);
+  --c-inv:light-dark(#8a5a12,#e0b060);--c-ai:light-dark(#2a5d8f,#7fa9d6);--c-work:light-dark(#6b3fa0,#b496e0);
+  --c-hum:light-dark(#2f5d50,#7fb8a4);--c-fic:light-dark(#b0463a,#ec8a7c);--c-etc:light-dark(#6d675c,#a39d90)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.72 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-x:clip}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:18px 18px 96px}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;font-size:13px;min-height:20px}
+.nav a{color:var(--sub);text-decoration:none}.nav a:hover{color:var(--ink)}
+#prev{grid-column:1}#home{grid-column:2}#next{grid-column:3;text-align:right}
+.head{margin:22px 0 6px}
+.head .kick{font-size:14px;font-weight:700;color:var(--link)}
+.head h1{font-size:22px;line-height:1.45;margin:4px 0 0;letter-spacing:-.02em}
+.head .meta{color:var(--sub);font-size:13.5px;margin-top:8px}
+h2.sec{font-size:13.5px;font-weight:600;color:var(--sub);margin:36px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.lab{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--c)}
+.lab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pickb{display:inline-block;font-size:12px;font-weight:700;color:var(--mark);border:1px solid currentColor;border-radius:10px;padding:0 8px;line-height:1.6;margin-left:8px}
+/* 한눈에 */
+.toc{list-style:none;margin:0;padding:0}
+.toc li{border-bottom:1px solid var(--line)}
+.toc a{display:block;padding:11px 2px;color:var(--ink);text-decoration:none}
+.toc a:hover b{color:var(--link)}
+.toc b{display:block;font-size:16.5px;line-height:1.45;margin-top:2px}
+.toc span.gist{display:block;color:var(--sub);font-size:14.5px;line-height:1.55;margin-top:2px}
+/* 책 */
+.book{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:18px 18px 16px;margin:18px 0;scroll-margin-top:12px}
+.book h3{font-size:22px;line-height:1.35;margin:6px 0 2px;letter-spacing:-.01em}
+.book .by{color:var(--sub);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.chip{font-size:12px;color:var(--sub);background:var(--soft);border-radius:999px;padding:2px 9px}
+.one{font-size:18px;line-height:1.6;font-weight:600;margin:16px 0 4px;padding:12px 14px;border-radius:6px;background:var(--soft);box-shadow:inset 3px 0 0 var(--c)}
+.one small{display:block;font-size:12.5px;font-weight:600;color:var(--sub);margin-bottom:2px}
+.blk{margin-top:14px}
+.blk>b{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.blk ol{margin:0;padding-left:20px}
+.blk li{margin:6px 0;font-size:15.5px}
+.blk p{margin:0;font-size:15.5px}
+.why{margin-top:16px;padding:11px 14px;border-radius:6px;border:1.5px solid var(--mark);font-size:15.5px}
+.why b{display:block;font-size:13px;color:var(--mark);margin-bottom:2px}
+.src{font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px}
+.trend ul{margin:0;padding-left:20px}.trend li{margin:6px 0;font-size:15.5px}
+footer{margin-top:40px;font-size:13px;color:var(--sub)}
+@media (max-width:420px){.book{padding:16px 14px}.book h3{font-size:20px}.one{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="nav" aria-label="다른 주"><a id="prev" hidden></a><a id="home" href="../index.html">내 책장</a><a id="next" hidden></a></nav>
+<header class="head"><div class="kick" id="kick"></div><h1 id="title"></h1><div class="meta" id="meta"></div></header>
+<section><h2 class="sec">이번 주 5권 한눈에</h2><ul class="toc" id="toc"></ul></section>
+<section id="books"></section>
+<section class="trend" id="trend-sec"><h2 class="sec">이번 주 탐색에서 본 흐름</h2><ul id="trend"></ul></section>
+<footer id="foot"></footer>
+</div>
+
+<!--
+  ===== 예약 작업은 아래 JSON만 채운다. 위의 HTML/CSS와 아래 스크립트는 절대 수정하지 않는다. =====
+  week: "YYYY-Www" (ISO 주차), date: "YYYY-MM-DD" (Asia/Seoul), headline: 이번 주 한 줄 요약
+  books (정확히 5개, "이번 주 픽"을 맨 앞에):
+    title, author, publisher, year, category(투자·경제 / AI·기술·산업 / 일·조직·사고법 / 인문·역사·사회 / 소설·SF),
+    pick(true는 한 권만), original(원서면 true), tags(출처 태그 배열), level(가볍게/보통/깊게), pages(확인된 경우 숫자 또는 문자열), url(대표 링크),
+    one(핵심 한 문장), points(핵심 내용 3~5개, 각 1~2문장), conclusion(저자의 결론·제안), critique(비판·한계, 없으면 ""),
+    reason(추천 이유 2~3문장), sources([{name, url}] 요약 근거 2개 이상)
+  trends: 이번 주 탐색에서 본 흐름 2줄 (문자열 배열)
+  "sample" 키는 넣지 않는다.
+-->
+<script type="application/json" id="data">
+{
+ "week": "2026-W52",
+ "date": "2026-12-26",
+ "headline": "AI 투자를 재무제표로 증명하라는 리카이푸, 버핏 60년의 판단 기준, 사는 곳이 부를 가르는 한국의 공간 구조, 결정하는 리더, 그리고 교육열을 끝까지 따라간 이민진의 장편으로 한 해를 닫는 주",
+ "books": [
+  {
+   "title": "AI 네이티브",
+   "author": "리카이푸 (조용빈 옮김)",
+   "publisher": "한빛비즈",
+   "year": "2026",
+   "category": "AI·기술·산업",
+   "pick": true,
+   "original": false,
+   "tags": [
+    "AI타임스 AI리더의 서가(영풍문고 추천)",
+    "이코노미스트·디지털타임스 서평",
+    "사티아 나델라 추천"
+   ],
+   "level": "보통",
+   "pages": "302쪽",
+   "url": "https://www.aitimes.com/news/articleView.html?idxno=218284",
+   "one": "AI로 지능의 가격이 무너지는 시대에 기업의 승부는 AI를 얼마나 도입했느냐가 아니라 재무 성과를 실제로 바꿨느냐에서 갈리며, 이를 위해 조직 전체를 AI 중심으로 다시 짜야 한다.",
+   "points": [
+    "개인 생산성과 회사 실적 사이에 간극이 있다. 저자가 인용한 맥킨지 2026년 조사에서 응답자 80%가 AI로 개인 생산성이 올랐다고 했지만, 영업이익에 기여했다는 답은 37%로 전년과 비슷했다. 기존 절차 위에 AI를 얹어 조금 빠르게 만드는 데 그쳤기 때문이라고 본다.",
+    "모든 AI 프로젝트에 \"재무제표의 어느 항목을, 얼마만큼, 언제까지 바꾸는가\"를 묻는다. 답이 분명하면 유지, 모호하면 재설계, 답이 없으면 중단한다. 에이전트 개수나 사용률 보고는 일했다는 증거일 뿐 회사가 나아졌다는 증거가 아니다.",
+    "AI는 소프트웨어 시장이 아니라 노동·서비스 시장과 경쟁한다. 그래서 인건비 절감으로 효과를 증명하려는 계산에 선을 긋고, AI로 역량이 몇 배 커진 핵심 인재가 새로 만든 성과로 재야 한다고 말한다.",
+    "회사 곳곳에 흩어진 데이터와 노하우를 모아 AI가 상황을 이해하고 판단하고 실행하는 '의사결정 레이어'를 만들고, AI 에이전트를 지휘하며 결과를 책임지는 직원(DRI)을 조직의 기본 단위로 삼는다.",
+    "CEO가 이사회에 가져갈 숫자로 컴퓨팅이 만든 사업 성과, 조직에 쌓인 업무 지식(조직 기억)의 양, DRI가 된 직원 비율 세 가지를 제시하고, 성과는 어닝콜에서 설명할 수 있어야 한다고 강조한다."
+   ],
+   "conclusion": "AI 투자를 재무 항목과 기한에 직접 묶어 관리하고, 조직 지식을 AI가 쓸 수 있게 모아 조직을 다시 설계하라. AI가 선택지를 쏟아내도 무엇이 가치 있는지 고르고 책임지는 안목·통찰·신념·용기는 사람의 몫으로 남는다.",
+   "critique": "찾아본 소개·서평은 모두 우호적이었고, 서점 MD 추천 기사가 포함돼 독립적인 반론은 확인하지 못했다. 사례가 잡스·베이조스 같은 유명 인물 중심이라 제조 현장 적용은 독자가 채워야 한다.",
+   "reason": "사내 AI 에이전트 전략을 이끄는 사람에게 가장 어려운 질문인 \"그래서 실적에 무엇이 바뀌었나\"에 바로 쓸 수 있는 틀(재무제표 질문, DRI, 이사회용 세 숫자)을 준다. 지난주 『The Unaccountability Machine』이 던진 책임의 문제를 DRI라는 실무 답으로 받고, 책장의 『AI 에이전트 생태계』가 기술 지도라면 이 책은 경영 지도다.",
+   "sources": [
+    {
+     "name": "AI타임스 AI리더의 서가",
+     "url": "https://www.aitimes.com/news/articleView.html?idxno=218284"
+    },
+    {
+     "name": "이코노미스트 신간 소개",
+     "url": "https://economist.co.kr/article/view/ecn202612090011"
+    },
+    {
+     "name": "디지털타임스 논설실의 서가",
+     "url": "https://www.dt.co.kr/article/12100572"
+    },
+    {
+     "name": "영문판 출판사 소개(Blackwell's)",
+     "url": "https://blackwells.co.uk/bookshop/product/AI-Native-by-Kai-Fu-Lee/9781529147766"
+    }
+   ]
+  },
+  {
+   "title": "워런 버핏 평전(2026)",
+   "author": "앤드루 킬패트릭·정주용 (안진환·김기준 옮김)",
+   "publisher": "윌북",
+   "year": "2026",
+   "category": "투자·경제",
+   "pick": false,
+   "original": false,
+   "tags": [
+    "한국경제TV·세계일보 신간 소개",
+    "2008년판 개정증보",
+    "교보 eBook 리뷰 평점 9.9"
+   ],
+   "level": "깊게",
+   "pages": "700쪽 이상",
+   "url": "https://www.segye.com/newsView/20260716517941",
+   "one": "버핏의 진짜 유산은 특정 종목이나 기법이 아니라, 남의 동의가 아닌 사실과 추론으로 판단하고 오래 기다리는 태도이며, 그 태도가 한 사람의 생애와 미국 경제사 속에서 어떻게 만들어졌는지를 보여 준다.",
+   "points": [
+    "'오마하의 현인'이라는 신화를 벗기고 한 인간을 복원하는 평전이다. 여섯 살에 콜라를 묶음으로 사 낱개로 팔고, 신문 배달과 핀볼 기계, 14살 농지 임대까지, 투자자 이전에 사업가였던 출발점을 따라간다.",
+    "그레이엄에게 배운 내재가치보다 싼 주식 매수, 이해하지 못하는 산업은 피하기, 주가보다 10~20년 성장성을 먼저 보기가 원칙의 뼈대다. 코카콜라를 1987년 블랙 먼데이 뒤 대거 산 사례가 경제적 해자 개념과 함께 나온다.",
+    "버크셔 해서웨이는 쇠퇴하던 섬유회사에서 출발해 보험사를 사들이며 커졌다. 보험료를 받고 보험금을 내기까지 머무는 돈(플로트)을 장기 투자 재원으로 쓴 구조가 핵심 엔진이었다.",
+    "실패도 함께 기록한다. 항공주는 안 사겠다고 했다가 대거 사들인 뒤 코로나19 이후 손실을 인정하고 전량 처분했다. 실수를 인정하고 고치는 과정까지가 원칙의 일부로 그려진다.",
+    "2025년 말 CEO에서 물러나기까지의 흐름과 포스트 버핏 시대를 반영한 개정증보판이며, 생전 재산 절반 이상 환원 운동(기빙 플레지) 같은 삶의 방식도 다룬다."
+   ],
+   "conclusion": "버핏을 완벽한 영웅이 아니라 끊임없이 배우고 수정하는 투자자로 보라는 것이 책의 메시지다. 책은 무엇을 살지 알려 주지 않고, 무엇을 기준으로 판단하고 얼마나 기다릴지를 독자 스스로 묻게 한다.",
+   "critique": "700쪽이 넘는 벽돌책이라 일화가 풍부한 만큼 분량 부담이 크다. 공개 서평에서 내용상 반론은 찾지 못했다.",
+   "reason": "『통섭과 투자』『불변의 법칙』『거인의 어깨』처럼 기법보다 투자 철학을 깊게 읽어 온 책장에 가장 자연스럽게 이어지는 한 권이다. 플로트·해자·기다림은 사내 AI 투자 포트폴리오를 오래 끌고 갈 때도 그대로 쓸 수 있는 사고 도구다.",
+   "sources": [
+    {
+     "name": "세계일보 서평",
+     "url": "https://www.segye.com/newsView/20260716517941"
+    },
+    {
+     "name": "한국경제TV 신간 소개",
+     "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202608130433"
+    },
+    {
+     "name": "교보 eBook 책 소개",
+     "url": "https://ebook-product.kyobobook.co.kr/dig/epd/ebook/E000013378085"
+    }
+   ]
+  },
+  {
+   "title": "더 디사이더",
+   "author": "김승규",
+   "publisher": "원앤원북스",
+   "year": "2026",
+   "category": "일·조직·사고법",
+   "pick": false,
+   "original": false,
+   "tags": [
+    "디지털타임스 논설실의 서가",
+    "비즈니스워치 새책"
+   ],
+   "level": "가볍게",
+   "pages": "276쪽",
+   "url": "https://www.dt.co.kr/article/12097872",
+   "one": "AI가 분석과 예측을 대신하는 시대에 리더를 증명하는 것은 정보량이 아니라 무엇을, 언제 선택하고 그 결과를 책임지느냐다.",
+   "points": [
+    "AI는 예측하고 추천할 수 있지만 위험을 감수하고 가치를 고르는 주체는 될 수 없다. 최종 선택을 내리지 않는 리더에게 AI 분석은 쓸모가 없다는 것이 출발점이다.",
+    "판단을 점검하는 '의사결정 5대 프로토콜'로 본질·구조·타이밍·실행·책임을 제시한다. 정답 공식이 아니라 결정 전에 스스로 확인하는 체크리스트로 쓰라고 한다.",
+    "100% 확신을 기다리지 말고 70% 정보로 먼저 움직이며, 실행하면서 고치고 플랜 B·C를 미리 준비하라고 권한다.",
+    "소니가 내부 조율에 머무는 사이 애플이 아이팟으로 판을 바꾼 사례, DVD 대여에서 스트리밍으로 옮긴 넷플릭스, 타다·원격의료를 둘러싼 규제 갈등 등 기업과 정부의 결정 사례로 승자독식 시대의 선점과 캐시카우 포기를 설명한다."
+   ],
+   "conclusion": "승부를 가르는 것은 얼마나 많이 분석했느냐가 아니라 무엇을 언제 선택했느냐이므로, 리더는 문제를 정의하고 방향을 정하고 결과를 책임지는 일에 집중해야 한다.",
+   "critique": "소개 기사 외 독립 서평은 찾지 못했고, 사례가 널리 알려진 것들이라 『하이 아웃풋 매니지먼트』를 읽은 독자에게는 새로움이 덜할 수 있다.",
+   "reason": "『AI 네이티브』가 DRI로 '누가 책임지는가'를 묻는다면 이 책은 그 사람이 결정할 때 쓸 체크리스트를 준다. 27년 차 IT 언론인이 피지컬 AI·산업 정책까지 다뤄, 제조 현장에서 AI 도입의 '70% 정보로 먼저 움직일 때'를 판단하는 데 짧게 참고하기 좋다.",
+   "sources": [
+    {
+     "name": "디지털타임스 논설실의 서가",
+     "url": "https://www.dt.co.kr/article/12097872"
+    },
+    {
+     "name": "비즈니스워치 새책",
+     "url": "https://news.bizwatch.co.kr/article/industry/2026/11/24/0047"
+    }
+   ]
+  },
+  {
+   "title": "불평등의 지리",
+   "author": "정준호",
+   "publisher": "산지니",
+   "year": "2026",
+   "category": "인문·역사·사회",
+   "pick": false,
+   "original": false,
+   "tags": [
+    "한국출판학회 2026 올해의 책",
+    "주간경향 신간"
+   ],
+   "level": "깊게",
+   "pages": "",
+   "url": "https://weekly.khan.co.kr/article/202609160600041",
+   "one": "한국의 불평등은 노동소득보다 그 소득이 자산으로 바뀌는 경로가 사는 곳에 따라 다르게 작동하기 때문에 커지며, 지역 격차는 낙후의 문제가 아니라 권력·자본·산업이 공간에 배치된 방식의 문제다.",
+   "points": [
+    "질문을 바꾼다. \"어느 지역이 뒤처졌나\"가 아니라 \"권력과 자본, 산업과 기회가 공간에 어떻게 배치돼 있나\"를 묻는다.",
+    "격차는 사슬처럼 이어진다. 공간 분업에서 생긴 격차가 소득의 지리적 불일치를 낳고, 그 소득이 주택을 통해 자산으로 바뀌며, 마지막에 금융과 정치 권력의 집중으로 굳어진다(3부 구성).",
+    "수도권 주택시장은 주거를 넘어 자산 축적 장치이자 금융 시스템과 결합한 구조다. 이미 자산을 가진 층은 '공간적 자산 프리미엄'으로 더 빨리 부를 쌓고, 임대료·이자로 근로소득을 흡수당하는 청년은 '임차 세대'가 된다.",
+    "그래서 사람 중심 지역정책이나 단순한 지방분권만으로는 풀리지 않는다고 보고, 산업·통근권을 고려한 초광역 경제권, 장소 기반 정책, 권역 간 기능을 나누는 협력적 분권화를 대안으로 낸다."
+   ],
+   "conclusion": "어떤 공간 구조 위에 미래를 설계할지 먼저 물어야 하며, 불평등을 공간의 눈으로 다시 보면 정책과 개인의 준비 방식도 달라진다.",
+   "critique": "확인한 자료가 신간 소개와 수상 보도라 독립적인 반론은 찾지 못했다. 10여 년간 쓴 글을 엮은 책이라 장마다 밀도가 고르지 않을 수 있다.",
+   "reason": "책장의 『빚으로 지은 집』『아파트, 이 가격 오면 사라』가 주택과 부채를 다뤘다면, 이 책은 그 뒤의 산업 입지·통근권·권력 배치까지 한 틀로 보여 준다. 제조 공장과 물류 거점이 어디에 서고 인재가 어디로 몰리는지가 곧 이 책의 주제라, 지역 사업장 전략을 고민할 때 큰 그림을 준다.",
+   "sources": [
+    {
+     "name": "주간경향 신간 소개",
+     "url": "https://weekly.khan.co.kr/article/202609160600041"
+    },
+    {
+     "name": "위키트리(한국출판학회 올해의 책)",
+     "url": "https://www.wikitree.co.kr/articles/1171399"
+    }
+   ]
+  },
+  {
+   "title": "아메리칸 학원 1·2",
+   "author": "이민진 (정소영 옮김)",
+   "publisher": "현대문학",
+   "year": "2026",
+   "category": "소설·SF",
+   "pick": false,
+   "original": false,
+   "tags": [
+    "쉬어가기",
+    "아마존 올해의 책 1위",
+    "타임 올해의 소설 6위",
+    "NYT 주목할 만한 책 100"
+   ],
+   "level": "보통",
+   "pages": "1권 588쪽, 2권 568쪽",
+   "url": "https://www.hankyung.com/article/2026101670231",
+   "one": "학원은 입시 장소만이 아니라 이민자의 일터이자 피난처이며 삶 자체가 학원이지만, 많이 배우는 것과 지혜로워지는 것은 다르다는 이야기를 한 가족의 15년으로 보여 준다.",
+   "points": [
+    "1992~2007년, 미국에서 태어나 시드니에서 자란 세 자녀를 둔 고씨 가족이 서울로 돌아와 한국 학교와 대치동 학원에 적응하다가, 아버지의 실직과 1997년 외환위기로 다시 캘리포니아 오렌지카운티로 떠난다.",
+    "서울대 출신 회계 전문가 아버지는 식당 주방에서, 이화여대 출신 어머니는 판매사원으로 일한다. 학력과 경력이 중산층 지위를 보장하지 못하는 이민의 현실이 교육열의 뿌리로 그려진다.",
+    "작가는 학원을 고발하지도 예찬하지도 않는다. 사회학자 장경섭의 '압축적 근대성'을 5부 첫머리에 두어, 급격한 변화 속에서 부모가 자녀의 생존을 위해 입시에 매달릴 수밖에 없는 구조로 이해하게 한다.",
+    "후반부에는 오렌지카운티 입시학원이 서울에 지점을 내며 학원이 국경을 오간다. 『파친코』에 이은 코리안 디아스포라 4부작의 세 번째 작품으로, 디아스포라를 현대인 모두의 조건으로 본다."
+   ],
+   "conclusion": "교육의 목적은 아이가 부모를 구원하는 것이 아니라 스스로 될 사람으로 자기 삶을 일구게 돕는 것이며, AI 시대에 필요한 것은 이력서가 아니라 복잡한 현실에 유능하게 대처하는 지혜라고 말한다.",
+   "critique": "두 권 1,100쪽이 넘는 긴 분량이고, 일부 한국 독자는 소설 속 한국이 자신이 겪은 현실과 다르다는 반응을 보였다.",
+   "reason": "『프로젝트 헤일메리』와 황석영을 함께 꽂아 둔 책장에, 연말에 길게 빠져 읽을 만한 한국 이야기다. 외환위기라는 거시 충격이 한 가족의 선택을 어떻게 바꾸는지 따라가는 서사라 경제·역사 독서와도 이어지고, \"AI 시대에 무엇을 배워야 하나\"라는 질문을 자녀 교육과 조직 학습 양쪽에서 곱씹게 한다.",
+   "sources": [
+    {
+     "name": "한국경제 서평",
+     "url": "https://www.hankyung.com/article/2026101670231"
+    },
+    {
+     "name": "KPI뉴스 조용호의 문학공간(작가 인터뷰)",
+     "url": "https://kpinews.kr/newsView/1065599514978511"
+    },
+    {
+     "name": "세계일보 서평",
+     "url": "https://www.segye.com/newsView/20261020517543"
+    },
+    {
+     "name": "에스콰이어 2026 올해의 책 정리",
+     "url": "https://www.esquirekorea.co.kr/article/1914821"
+    }
+   ]
+  }
+ ],
+ "trends": [
+  "AI 책의 무게중심이 '무엇을 할 수 있나'에서 '실적과 조직으로 증명하라'로 옮겨 갔다. 리카이푸 『AI 네이티브』, 패리스 류 『AI 네이티브 조직』, 『더 디사이더』가 한 달 사이 나란히 나왔다.",
+  "연간 결산에서는 『프로젝트 헤일메리』가 교보·예스24·알라딘 종합 1위를 휩쓸고 고전·세계문학이 강세였다. 해외 연말 목록에서는 이민진 『아메리칸 학원』과 강민영 『식물, 상점』 등 한국 이야기가 두드러졌다."
+ ]
+}
+</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'#';
+const $=id=>document.getElementById(id);
+const CC={"투자·경제":"--c-inv","AI·기술·산업":"--c-ai","일·조직·사고법":"--c-work","인문·역사·사회":"--c-hum","소설·SF":"--c-fic"};
+const col=c=>`var(${CC[c]||"--c-etc"})`;
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return '링크'}};
+
+const books=(D.books||[]).slice().sort((a,b)=>(b.pick?1:0)-(a.pick?1:0));
+document.title=`주간 추천도서 ${D.week}`;
+$('kick').textContent=`주간 추천도서 · ${D.week}`;
+$('title').textContent=D.headline||'';
+$('meta').textContent=`${D.date||''} · ${books.length}권`+(D.sample?' · 예시 데이터':'');
+
+$('toc').innerHTML=books.map((b,i)=>`<li><a href="#b${i}"><span class="lab" style="--c:${col(b.category)}">${esc(b.category)}</span>${b.pick?'<span class="pickb">이번 주 픽</span>':''}<b>${esc(b.title)}</b><span class="gist">${esc(b.one)}</span></a></li>`).join('');
+
+$('books').innerHTML=books.map((b,i)=>{
+  const chips=[b.publisher&&b.year?`${b.publisher} · ${b.year}`:(b.publisher||b.year),b.level,b.pages?`${b.pages}${/^\d+$/.test(String(b.pages))?'쪽':''}`:'',b.original?'원서':'',...(b.tags||[])].filter(Boolean);
+  const pts=(b.points||[]).map(p=>`<li>${esc(p)}</li>`).join('');
+  const src=[...(b.sources||[]),b.url?{name:host(b.url),url:b.url}:null].filter(Boolean)
+    .filter((s,j,a)=>a.findIndex(t=>t.url===s.url)===j)
+    .map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.name||host(s.url))}</a>`).join('');
+  return `<article class="book" id="b${i}" style="--c:${col(b.category)}">
+    <span class="lab">${esc(b.category)}</span>${b.pick?'<span class="pickb">이번 주 픽</span>':''}
+    <h3>${esc(b.title)}</h3><div class="by">${esc(b.author)}</div>
+    <div class="chips">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
+    <div class="one"><small>핵심 한 문장</small>${esc(b.one)}</div>
+    ${pts?`<div class="blk"><b>핵심 내용</b><ol>${pts}</ol></div>`:''}
+    ${b.conclusion?`<div class="blk"><b>저자의 결론·제안</b><p>${esc(b.conclusion)}</p></div>`:''}
+    ${b.critique?`<div class="blk"><b>비판·한계</b><p>${esc(b.critique)}</p></div>`:''}
+    ${b.reason?`<div class="why"><b>왜 나에게</b>${esc(b.reason)}</div>`:''}
+    ${src?`<div class="src">${src}</div>`:''}
+  </article>`;}).join('');
+
+const tr=D.trends||[];
+if(tr.length) $('trend').innerHTML=tr.map(t=>`<li>${esc(t)}</li>`).join(''); else $('trend-sec').hidden=true;
+
+$('foot').innerHTML=`읽었거나 관심 없는 책은 <a href="https://github.com/engla09/my_book_recommendation/edit/main/inbox.md" target="_blank" rel="noopener">inbox.md</a>에 한 줄 적어 두면 다음 주에 반영됩니다.`;
+
+// 이전·다음 주: ../weekly/index.json (최신이 앞)
+fetch('index.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(list=>{
+  const i=list.findIndex(w=>w.week===D.week); if(i<0) return;
+  const set=(id,w,label)=>{ if(!w) return; const a=$(id); a.href=`${encodeURIComponent(w.week)}.html`; a.textContent=label; a.hidden=false; };
+  set('prev',list[i+1],`← ${list[i+1]?.week||''}`); set('next',list[i-1],`${list[i-1]?.week||''} →`);
+}).catch(()=>{});
+}
+</script>
+</body>
+</html>
